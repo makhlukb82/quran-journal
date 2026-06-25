@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quran Companion & Journal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        pastelPink: '#FFE5EC',
+                        pastelPeach: '#FFC2D1',
+                        darkPink: '#FB6F92',
+                        textDark: '#5C3A41'
+                    },
+                    fontFamily: {
+                        sans: ['Quicksand', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .page-content { display: none; }
+        .page-content.active { display: block; animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        body { background-color: #FFF0F3; color: #5C3A41; }
+        
+        /* Modal Style untuk Login */
+        #auth-modal {
+            display: flex;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 50;
+            justify-content: center;
+            align-items: center;
+        }
+        #auth-modal.hidden { display: none; }
+
+        /* --- BINGKAI SEKELILING LAYAR (FULL SCREEN BORDER) --- */
+        .layar-bingkai {
+            position: fixed;
+            inset: 0;
+            pointer-events: none; /* Biar tombol di bawahnya tetep bisa diklik */
+            z-index: 99; /* Selalu di paling depan */
+            box-sizing: border-box;
+            border: 20px solid transparent; 
+            border-image: repeat;
+            border-image-source: linear-gradient(90deg, rgba(251, 111, 146, 0.2) 2px, transparent 2px),
+                                 linear-gradient(rgba(251, 111, 146, 0.2) 2px, transparent 2px);
+            border-image-slice: 20;
+            background-color: transparent;
+        }
+
+        /* Background dasar di balik bingkai */
+        .pola-kotak-bingkai {
+            background-color: #ffffff;
+            background-image: 
+                linear-gradient(90deg, rgba(251, 111, 146, 0.15) 2px, transparent 2px),
+                linear-gradient(rgba(251, 111, 146, 0.15) 2px, transparent 2px);
+            background-size: 20px 20px;
+        }
+
+        /* --- ANIMASI MELAYANG --- */
+        @keyframes melayang {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            33% { transform: translate(15px, -25px) rotate(8deg); }
+            66% { transform: translate(-15px, -15px) rotate(-8deg); }
+            100% { transform: translate(0, 0) rotate(0deg); }
+        }
+        @keyframes terbang {
+            0% { transform: translate(0, 0) scale(1); opacity: 0.5; }
+            50% { transform: translate(-30px, -50px) scale(1.15); opacity: 0.9; }
+            100% { transform: translate(0, 0) scale(1); opacity: 0.5; }
+        }
+        .animasi-melayang { animation: melayang 6s infinite ease-in-out; }
+        .animasi-terbang { animation: terbang 8s infinite ease-in-out; }
+        .animasi-melayang-lambat { animation: melayang 10s infinite ease-in-out reverse; }
+    </style>
+</head>
+<body class="font-sans text-textDark min-h-screen relative overflow-x-hidden">
+
+    <div id="login-screen" class="fixed inset-0 w-full h-full z-50 flex flex-col items-center justify-center pola-kotak-bingkai text-gray-800 overflow-hidden">
+        
+        <div class="layar-bingkai"></div>
+
+        <div class="absolute top-4 left-4 text-6xl z-50 animasi-melayang-lambat cursor-default">🎀</div>
+        <div class="absolute bottom-4 right-4 text-6xl z-50 animasi-melayang cursor-default">💐</div>
+
+        <div class="absolute top-12 left-12 text-5xl animasi-melayang cursor-default opacity-80">🌸</div>
+        <div class="absolute top-32 left-1/4 text-4xl animasi-terbang cursor-default opacity-70">🦋</div>
+        <div class="absolute bottom-24 left-24 text-6xl animasi-melayang-lambat cursor-default opacity-60">🌷</div>
+        <div class="absolute top-1/2 left-8 text-4xl animasi-melayang cursor-default opacity-50">✨</div>
+        
+        <div class="absolute top-24 right-1/3 text-5xl animasi-melayang cursor-default opacity-80">💮</div> 
+        <div class="absolute top-1/3 right-1/4 text-6xl animasi-terbang cursor-default opacity-70">✨</div> 
+        <div class="absolute bottom-36 right-1/3 text-4xl animasi-melayang-lambat cursor-default opacity-60">🌸</div> 
+        <div class="absolute bottom-12 right-1/4 text-5xl animasi-terbang cursor-default opacity-80">🐇</div> 
+        <div class="absolute top-1/2 right-1/3 text-5xl animasi-melayang cursor-default opacity-70">🦋</div> 
+        
+        <h1 class="text-4xl font-bold text-darkPink mb-8 relative z-10 drop-shadow-sm tracking-wide">Quran Journal 🌸</h1>
+        
+        <div class="bg-white p-6 border-2 border-pastelPeach shadow-xl rounded-2xl relative z-10 w-[320px]">
+            <div class="mb-4">
+                <label class="block text-sm mb-1 text-gray-700 font-semibold">Username or Email Address</label>
+                <input type="email" id="email-input" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-darkPink focus:ring-2 focus:ring-pastelPeach outline-none text-md transition">
+            </div>
+            
+            <div class="mb-4 relative">
+                <label class="block text-sm mb-1 text-gray-700 font-semibold">Password</label>
+                <div class="flex items-center border border-gray-300 rounded-lg focus-within:border-darkPink focus-within:ring-2 focus-within:ring-pastelPeach bg-white overflow-hidden transition">
+                    <input type="password" id="password-input" class="w-full px-3 py-2 outline-none text-md bg-transparent border-none focus:ring-0">
+                    <button type="button" onclick="togglePassword()" id="btn-mata" class="px-3 text-gray-400 hover:text-darkPink bg-white transition flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="flex items-center justify-between mt-6">
+                <label class="flex items-center text-xs cursor-pointer font-medium text-gray-600">
+                    <input type="checkbox" class="mr-2 border-gray-300 rounded accent-darkPink w-4 h-4"> Remember Me
+                </label>
+                <button onclick="handleLogin()" class="bg-darkPink text-white px-5 py-2 rounded-lg text-sm font-bold shadow-md hover:bg-pink-500 transition transform hover:scale-105">Log In</button>
+            </div>
+            
+            <p id="auth-error" class="text-red-500 text-xs mt-3 hidden text-center font-medium"></p>
+        </div>
+        
+        <div class="w-[320px] mt-6 text-sm text-center relative z-10">
+            <a href="#" onclick="handleRegister()" class="text-darkPink hover:text-pink-600 hover:underline font-semibold transition drop-shadow-sm">Don't have an account? Register</a><br><br>
+            <a href="#" class="text-gray-500 hover:text-darkPink transition">Lost your password?</a><br>
+            <a href="#" class="text-gray-500 hover:text-darkPink transition">← Go to Quran Journal</a>
+        </div>
+    </div> <div id="app-screen" class="hidden min-h-screen flex-col md:flex-row w-full bg-[#FFF0F3]">
+
+        <aside class="w-full md:w-64 bg-pastelPink p-6 shadow-md flex flex-col gap-4">
+            <div class="text-center mb-6">
+                <h1 class="text-2xl font-bold text-darkPink">Quran Journal🌸</h1>
+                <p class="text-sm mt-1">Teman tadabbur & hafalanmu</p>
+            </div>
+            
+            <nav class="flex flex-col gap-2 flex-1">
+                <button onclick="changePage('home')" class="nav-btn bg-white shadow-sm text-left px-4 py-3 rounded-xl font-semibold transition" id="btn-home">🏡 Dashboard</button>
+                <button onclick="changePage('quran')" class="nav-btn hover:bg-pastelPeach text-left px-4 py-3 rounded-xl font-semibold transition" id="btn-quran">📖 The Qur'an</button>
+                <button onclick="changePage('tracker')" class="nav-btn hover:bg-pastelPeach text-left px-4 py-3 rounded-xl font-semibold transition" id="btn-tracker">📝 Tracker Hafalan</button>
+                <button onclick="changePage('kalkulator')" class="nav-btn hover:bg-pastelPeach text-left px-4 py-3 rounded-xl font-semibold transition" id="btn-kalkulator">🧮 Kalkulator Target</button>
+                <button onclick="changePage('audio')" class="nav-btn hover:bg-pastelPeach text-left px-4 py-3 rounded-xl font-semibold transition" id="btn-audio">🎧 Pojok Murattal</button>
+            </nav>
+            
+            <div class="mt-auto pt-4 border-t border-pastelPeach">
+                <p id="user-status" class="text-sm font-semibold mb-2">Belum Login</p>
+                <button id="btn-login-trigger" onclick="showAuthModal()" class="w-full bg-white border border-darkPink text-darkPink py-2 rounded-lg font-bold text-sm hover:bg-darkPink hover:text-white transition hidden">Login</button>
+                <button id="btn-logout" onclick="handleLogout()" class="w-full bg-red-100 text-red-600 py-2 rounded-lg font-bold text-sm hover:bg-red-200 transition hidden">Logout</button>
+            </div>
+        </aside>
+
+        <main class="flex-1 p-6 md:p-10 overflow-y-auto">
+
+            <section id="home" class="page-content active">
+                <h2 class="text-3xl font-bold mb-2">Assalamu'alaikum! ✨</h2>
+                <p class="mb-8">Selamat datang di jurnal Quran personalmu. Jangan lupa tersenyum hari ini!</p>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border-t-4 border-darkPink mb-8">
+                    <h3 class="text-lg font-bold mb-4 flex items-center gap-2">📖 Mutiara Harian (Verse of the Day)</h3>
+                    <div class="text-center p-4 bg-pastelPink/30 rounded-xl">
+                        <p id="ayat-arab" class="text-2xl font-bold mb-4" dir="rtl">...</p>
+                        <p id="ayat-arti" class="italic mb-2">"..."</p>
+                        <p id="ayat-surah" class="font-bold text-darkPink">- ...</p>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-pastelPeach mb-8">
+                    <h3 class="font-bold mb-2">Tulis Jurnal Hari Ini ✏️</h3>
+                    <textarea id="jurnal-input" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 h-32 focus:outline-none focus:border-darkPink focus:ring-1 focus:ring-darkPink" placeholder="Tuliskan refleksimu setelah membaca Al-Qur'an hari ini..."></textarea>
+                    <button onclick="simpanJurnal()" class="mt-3 bg-darkPink text-white px-6 py-2 rounded-lg font-bold hover:bg-pink-500 transition shadow-sm">Simpan Jurnal</button>
+                    <p id="pesan-jurnal" class="text-sm mt-2 font-semibold"></p>
+                </div>
+
+                <div>
+                    <h3 class="font-bold mb-4 text-xl">Riwayat Jurnalmu 📚</h3>
+                    <div id="daftar-jurnal" class="space-y-4">
+                        <p class="text-gray-500 italic text-sm">Silakan login untuk melihat dan menyimpan jurnal.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="quran" class="page-content">
+                <h2 class="text-3xl font-bold mb-6">The Qur'an 📖</h2>
+                
+                <div id="quran-list-view" class="bg-white p-6 rounded-2xl shadow-sm border-t-4 border-pastelPeach">
+                    <p class="mb-4 text-gray-600">Pilih surah untuk mulai membaca:</p>
+                    <div id="daftar-surah-quran" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <p class="text-gray-500">⏳ Memuat daftar surah...</p>
+                    </div>
+                </div>
+
+                <div id="quran-read-view" class="hidden bg-white p-6 rounded-2xl shadow-sm border-t-4 border-darkPink">
+                    <button onclick="kembaliKeDaftarQuran()" class="mb-6 bg-gray-100 text-gray-700 px-4 py-2 rounded-lg font-semibold hover:bg-pastelPeach transition flex items-center gap-2">
+                        ⬅️ Kembali
+                    </button>
+                    
+                    <div class="text-center mb-8 border-b pb-6">
+                        <h3 id="judul-baca-surah" class="text-2xl font-bold text-darkPink mb-2">Nama Surah</h3>
+                        <p id="info-baca-surah" class="text-gray-500">Arti - Jumlah Ayat</p>
+                    </div>
+
+                    <div id="wadah-ayat-quran" class="space-y-8">
+                        </div>
+                </div>
+            </section>
+
+            <section id="tracker" class="page-content">
+                <h2 class="text-3xl font-bold mb-6">Tracker Hafalan 📝</h2>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border-t-4 border-pastelPeach mb-6">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="font-semibold text-textDark">Total Progres Keseluruhan:</span>
+                        <span id="teks-progres" class="font-bold text-darkPink text-lg">0 / 114 Surah (0%)</span>
+                    </div>
+                    
+                    <div class="w-full bg-gray-200 rounded-full h-4 mt-2">
+                        <div id="bar-progres" class="bg-darkPink h-4 rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+                    </div>
+                    
+                    <p id="pesan-motivasi" class="text-sm text-gray-500 mt-3 text-center italic transition-colors">
+                        "Yuk, mulai hafalan pertamamu hari ini!"
+                    </p>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border-t-4 border-pastelPeach mb-6">
+                    <p class="mb-4">Tandai surah yang sudah kamu hafalkan:</p>
+                    <div id="wadah-surah" class="space-y-3 max-h-96 overflow-y-auto p-2 border border-gray-100 rounded-xl bg-gray-50/50">
+                    </div>
+                </div>
+            </section>
+
+            <section id="kalkulator" class="page-content">
+                <h2 class="text-3xl font-bold mb-6">Kalkulator Estimasi Khatam 🧮</h2>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border-t-4 border-darkPink">
+                    <p class="mb-4">Total ayat dalam Al-Qur'an adalah <b>6.236 ayat</b>. Yuk hitung kapan kamu bisa khatam hafalannya!</p>
+                    
+                    <div class="flex flex-col md:flex-row gap-4 items-end mb-6">
+                        <div class="w-full md:w-1/3">
+                            <label class="block font-semibold mb-2">Target Waktu:</label>
+                            <select id="pilih-waktu" class="w-full border-2 border-pastelPeach rounded-xl p-3 focus:outline-none focus:border-darkPink bg-white cursor-pointer">
+                                <option value="hari">Per Hari</option>
+                                <option value="minggu">Per Minggu</option>
+                                <option value="bulan">Per Bulan</option>
+                                <option value="tahun">Per Tahun</option>
+                            </select>
+                        </div>
+
+                        <div class="w-full md:w-1/3">
+                            <label class="block font-semibold mb-2">Jumlah Ayat:</label>
+                            <input type="number" id="input-target" class="w-full border-2 border-pastelPeach rounded-xl p-3 focus:outline-none focus:border-darkPink" placeholder="Contoh: 5">
+                        </div>
+
+                        <button onclick="hitungEstimasi()" class="w-full md:w-1/3 md:w-auto bg-darkPink text-white px-8 py-3 rounded-xl font-bold hover:bg-pink-500 transition shadow-md">Hitung!</button>
+                    </div>
+
+                    <div id="hasil-kalkulator" class="hidden bg-pastelPink/50 p-6 rounded-xl border border-pastelPeach text-center">
+                        <p class="text-lg mb-2">Jika kamu hafal <span id="tampil-target" class="font-bold text-darkPink">0</span> ayat <span id="tampil-waktu" class="font-bold text-darkPink">per hari</span>, kamu butuh waktu sekitar:</p>
+                        <h3 id="hasil-waktu" class="text-2xl font-bold text-darkPink">0 Tahun, 0 Bulan, 0 Hari</h3>
+                    </div>
+                </div>
+            </section>
+
+            <section id="audio" class="page-content">
+                <h2 class="text-3xl font-bold mb-6">Pojok Murattal 🎧</h2>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border-t-4 border-pastelPeach">
+                    <p class="mb-6">Pilih surah dan mulai dari ayat berapa kamu ingin mendengar:</p>
+                    
+                    <div class="bg-pastelPink/20 p-5 rounded-xl border border-pastelPeach">
+                        <label class="block font-semibold mb-2 text-textDark">1. Pilih Surah:</label>
+                        <select id="pilih-surah" onchange="siapkanAyat()" class="w-full p-3 border border-gray-200 rounded-xl mb-4 focus:outline-none focus:border-darkPink bg-white cursor-pointer">
+                            <option value="">⏳ Memuat daftar surah...</option>
+                        </select>
+
+                        <label class="block font-semibold mb-2 text-textDark">2. Mulai dari Ayat:</label>
+                        <select id="pilih-ayat" class="w-full p-3 border border-gray-200 rounded-xl mb-6 focus:outline-none focus:border-darkPink bg-gray-100 cursor-not-allowed" disabled>
+                            <option value="">Pilih surah dulu...</option>
+                        </select>
+
+                        <button onclick="putarAudioBeruntun()" id="btn-putar-ayat" class="w-full bg-darkPink text-white py-3 rounded-xl font-bold hover:bg-pink-500 transition mb-4 hidden shadow-md">
+                            ▶️ Putar Murottal
+                        </button>
+
+                        <div id="wadah-pemutar" class="text-center mt-4 hidden border-t border-pastelPeach pt-4">
+                            <h3 id="judul-audio" class="text-lg font-bold text-darkPink mb-4">Memuat...</h3>
+                            <audio id="mesin-audio" controls class="w-full rounded-lg outline-none shadow-sm">
+                                Browser kamu tidak mendukung pemutar audio.
+                            </audio>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div> <script>
+        function changePage(pageId) {
+            document.querySelectorAll('.page-content').forEach(page => page.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('bg-white', 'shadow-sm'));
+            document.getElementById(pageId).classList.add('active');
+            document.getElementById('btn-' + pageId).classList.add('bg-white', 'shadow-sm');
+        }
+
+        // --- FUNGSI MUTIARA HARIAN ---
+        const databaseAyat = [
+            { arab: "فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ", arti: "Maka ingatlah kepada-Ku, Aku pun akan ingat kepadamu. Bersyukurlah kepada-Ku, dan janganlah kamu ingkar kepada-Ku.", surah: "QS. Al-Baqarah: 152" },
+            { arab: "لَئِنْ شَكَرْتُمْ لَأَزِيدَنَّكُمْ", arti: "Sesungguhnya jika kamu bersyukur, pasti Kami akan menambah (nikmat) kepadamu.", surah: "QS. Ibrahim: 7" },
+            { arab: "إِنَّ مَعَ الْعُسْرِ يُسْرًا", arti: "Sesungguhnya sesudah kesulitan itu ada kemudahan.", surah: "QS. Al-Insyirah: 6" }
+        ];
+
+        function setAyatHarian() {
+            const indexAyat = new Date().getDate() % databaseAyat.length; 
+            document.getElementById('ayat-arab').innerText = databaseAyat[indexAyat].arab;
+            document.getElementById('ayat-arti').innerText = databaseAyat[indexAyat].arti;
+            document.getElementById('ayat-surah').innerText = databaseAyat[indexAyat].surah;
+        }
+        setAyatHarian();
+
+        // --- FUNGSI DAFTAR SURAH ---
+        const daftar114Surah = [
+            "Al-Fatihah", "Al-Baqarah", "Ali 'Imran", "An-Nisa'", "Al-Ma'idah", "Al-An'am", "Al-A'raf", "Al-Anfal", "At-Taubah", "Yunus", "Hud", "Yusuf", "Ar-Ra'd", "Ibrahim", "Al-Hijr", "An-Nahl", "Al-Isra'", "Al-Kahf", "Maryam", "Taha", "Al-Anbiya'", "Al-Hajj", "Al-Mu'minun", "An-Nur", "Al-Furqan", "Asy-Syu'ara'", "An-Naml", "Al-Qasas", "Al-'Ankabut", "Ar-Rum", "Luqman", "As-Sajdah", "Al-Ahzab", "Saba'", "Fatir", "Yasin", "As-Saffat", "Sad", "Az-Zumar", "Gafir", "Fussilat", "Asy-Syura", "Az-Zukhruf", "Ad-Dukhan", "Al-Jasiyah", "Al-Ahqaf", "Muhammad", "Al-Fath", "Al-Hujurat", "Qaf", "Az-Zariyat", "At-Tur", "An-Najm", "Al-Qamar", "Ar-Rahman", "Al-Waqi'ah", "Al-Hadid", "Al-Mujadalah", "Al-Hasyr", "Al-Mumtahanah", "As-Saff", "Al-Jumu'ah", "Al-Munafiqun", "At-Tagabun", "At-Talaq", "At-Tahrim", "Al-Mulk", "Al-Qalam", "Al-Haqqah", "Al-Ma'arij", "Nuh", "Al-Jinn", "Al-Muzzammil", "Al-Muddassir", "Al-Qiyamah", "Al-Insan", "Al-Mursalat", "An-Naba'", "An-Nazi'at", "'Abasa", "At-Takwir", "Al-Infitar", "Al-Mutaffifin", "Al-Insyiqaq", "Al-Buruj", "At-Tariq", "Al-A'la", "Al-Gasyiyah", "Al-Fajr", "Al-Balad", "Asy-Syams", "Al-Lail", "Ad-Duha", "Asy-Syarh", "At-Tin", "Al-'Alaq", "Al-Qadr", "Al-Bayyinah", "Az-Zalzalah", "Al-'Adiyat", "Al-Qari'ah", "At-Takasur", "Al-'Asr", "Al-Humazah", "Al-Fil", "Quraisy", "Al-Ma'un", "Al-Kausar", "Al-Kafirun", "An-Nasr", "Al-Lahab", "Al-Ikhlas", "Al-Falaq", "An-Nas"
+        ];
+
+        function buatDaftarSurah() {
+            const wadah = document.getElementById('wadah-surah');
+            let htmlSurah = '';
+            
+            daftar114Surah.forEach((surah, index) => {
+                const nomor = index + 1;
+                htmlSurah += `
+                    <label class="flex items-center gap-3 p-3 bg-white rounded-lg border border-gray-100 shadow-sm cursor-pointer hover:bg-pastelPink/50 transition">
+                        <input type="checkbox" value="${surah}" onchange="simpanHafalan()" class="checkbox-surah w-5 h-5 accent-darkPink rounded cursor-pointer">
+                        <span class="font-bold text-gray-400 w-6">${nomor}.</span>
+                        <span class="font-semibold text-textDark">${surah}</span>
+                    </label>
+                `;
+            });
+            wadah.innerHTML = htmlSurah;
+        }
+        buatDaftarSurah();
+
+        // --- FUNGSI KALKULATOR TARGET ---
+        window.hitungEstimasi = function() {
+            const targetInput = parseInt(document.getElementById('input-target').value);
+            const pilihanWaktu = document.getElementById('pilih-waktu').value;
+            
+            if (!targetInput || targetInput <= 0) return alert("Masukkan jumlah ayat dengan benar ya!");
+
+            let targetPerHari = 0;
+            let teksWaktu = "";
+
+            if (pilihanWaktu === "hari") {
+                targetPerHari = targetInput;
+                teksWaktu = "per hari";
+            } else if (pilihanWaktu === "minggu") {
+                targetPerHari = targetInput / 7;
+                teksWaktu = "per minggu";
+            } else if (pilihanWaktu === "bulan") {
+                targetPerHari = targetInput / 30;
+                teksWaktu = "per bulan";
+            } else if (pilihanWaktu === "tahun") {
+                targetPerHari = targetInput / 365;
+                teksWaktu = "per tahun";
+            }
+
+            const totalHari = Math.ceil(6236 / targetPerHari);
+            const tahun = Math.floor(totalHari / 365);
+            const sisa = totalHari % 365;
+            const bulan = Math.floor(sisa / 30);
+            const hari = Math.floor(sisa % 30);
+
+            document.getElementById('tampil-target').innerText = targetInput;
+            document.getElementById('tampil-waktu').innerText = teksWaktu;
+            document.getElementById('hasil-waktu').innerText = `${tahun > 0 ? tahun + ' Tahun, ' : ''}${bulan > 0 ? bulan + ' Bulan, ' : ''}${hari} Hari`;
+            document.getElementById('hasil-kalkulator').classList.remove('hidden');
+        };
+
+        // --- FUNGSI BACA THE QUR'AN ---
+        async function muatDaftarSurahQuran() {
+            const wadah = document.getElementById('daftar-surah-quran');
+            try {
+                const respon = await fetch('https://equran.id/api/v2/surat');
+                const data = await respon.json();
+                
+                let htmlList = '';
+                data.data.forEach(surat => {
+                    htmlList += `
+                        <button onclick="bacaSurah(${surat.nomor})" class="text-left p-4 border border-gray-200 rounded-xl hover:bg-pastelPink/50 hover:border-darkPink transition flex items-center justify-between group shadow-sm">
+                            <div>
+                                <h4 class="font-bold text-textDark group-hover:text-darkPink">${surat.nomor}. ${surat.namaLatin}</h4>
+                                <p class="text-xs text-gray-500">${surat.arti} (${surat.jumlahAyat} Ayat)</p>
+                            </div>
+                            <span class="text-xl text-darkPink font-semibold">${surat.nama}</span>
+                        </button>
+                    `;
+                });
+                wadah.innerHTML = htmlList;
+            } catch (error) {
+                wadah.innerHTML = '<p class="text-red-500">Gagal memuat Al-Qur\'an. Pastikan internetmu lancar.</p>';
+            }
+        }
+
+        window.bacaSurah = async function(nomor) {
+            const listView = document.getElementById('quran-list-view');
+            const readView = document.getElementById('quran-read-view');
+            const wadahAyat = document.getElementById('wadah-ayat-quran');
+            
+            const ubahKeAngkaArab = (angka) => {
+                return angka.toString().replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+            };
+
+            listView.classList.add('hidden');
+            readView.classList.remove('hidden');
+            wadahAyat.innerHTML = '<p class="text-center text-gray-500 mt-10 mb-10">⏳ Sedang memuat ayat dari server...</p>';
+            
+            try {
+                const respon = await fetch(`https://equran.id/api/v2/surat/${nomor}`);
+                const detail = await respon.json();
+                const surah = detail.data;
+
+                document.getElementById('judul-baca-surah').innerText = surah.namaLatin;
+                document.getElementById('info-baca-surah').innerText = `${surah.arti} • ${surah.jumlahAyat} Ayat • Diturunkan di ${surah.tempatTurun}`;
+
+                let htmlAyat = '';
+                surah.ayat.forEach(ayat => {
+                    const angkaArab = ubahKeAngkaArab(ayat.nomorAyat);
+                    htmlAyat += `
+                        <div class="border-b border-gray-100 pb-6">
+                            <div class="flex justify-between items-start gap-4 mb-4">
+                                <span class="bg-pastelPink text-darkPink font-bold w-10 h-10 flex items-center justify-center rounded-full shrink-0 mt-2">${ayat.nomorAyat}</span>
+                                <p class="text-3xl leading-[3.5rem] text-right text-textDark w-full" dir="rtl">
+                                    ${ayat.teksArab}
+                                    <span class="inline-flex items-center justify-center w-[36px] h-[36px] rounded-full border-[1.5px] border-textDark text-xl mx-2 align-middle font-normal text-textDark">
+                                        ${angkaArab}
+                                    </span>
+                                </p>
+                            </div>
+                            <div class="pl-14">
+                                <p class="text-darkPink font-medium mb-1 text-[15px]">${ayat.teksLatin}</p>
+                                <p class="text-gray-600 text-sm italic">"${ayat.teksIndonesia}"</p>
+                            </div>
+                        </div>
+                    `;
+                });
+                wadahAyat.innerHTML = htmlAyat;
+                document.getElementById('quran-read-view').scrollIntoView({ behavior: "smooth" });
+            } catch (error) {
+                wadahAyat.innerHTML = '<p class="text-red-500 text-center">Gagal memuat ayat.</p>';
+            }
+        };
+       
+        window.kembaliKeDaftarQuran = function() {
+            document.getElementById('quran-read-view').classList.add('hidden');
+            document.getElementById('quran-list-view').classList.remove('hidden');
+        };
+
+        muatDaftarSurahQuran();
+
+        // --- MODAL UI CONTROLS ---
+        function showAuthModal() { document.getElementById('auth-modal').classList.remove('hidden'); }
+        function hideAuthModal() { document.getElementById('auth-modal').classList.add('hidden'); }
+    </script>
+
+    <script type="module"> 
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { getFirestore, collection, addDoc, query, where, orderBy, getDocs, serverTimestamp, deleteDoc, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        
+        const firebaseConfig = {
+            apiKey: "AIzaSyCtHws60-lyhvVXRUQWaLuab3cD12UsGSs",
+            authDomain: "quran-journal.firebaseapp.com",
+            projectId: "quran-journal",
+            storageBucket: "quran-journal.firebasestorage.app",
+            messagingSenderId: "807234279006",
+            appId: "1:807234279006:web:73e35a9db18443b6a586cf",
+            measurementId: "G-3XZ68Z8XG8"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        let currentUser = null; 
+
+        // --- AUTENTIKASI ---
+        window.handleRegister = async () => {
+            const email = document.getElementById('email-input').value;
+            const password = document.getElementById('password-input').value;
+            const errorText = document.getElementById('auth-error');
+            try {
+                await createUserWithEmailAndPassword(auth, email, password);
+                alert("Berhasil mendaftar! Selamat datang.");
+            } catch (error) {
+                errorText.innerText = "Gagal mendaftar: " + error.message;
+                errorText.classList.remove('hidden');
+            }
+        };
+
+        window.handleLogin = async () => {
+            const email = document.getElementById('email-input').value;
+            const password = document.getElementById('password-input').value;
+            const errorText = document.getElementById('auth-error');
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+            } catch (error) {
+                errorText.innerText = "Email atau Password salah!";
+                errorText.classList.remove('hidden');
+            }
+        };
+
+        window.handleLogout = async () => {
+            await signOut(auth);
+            alert("Kamu berhasil keluar.");
+        };
+
+        // --- UPDATE PROGRESS BAR ---
+        window.updateProgressBar = function() {
+            const totalSurah = 114;
+            const kotakCentang = document.querySelectorAll('.checkbox-surah:checked');
+            const jumlahHafal = kotakCentang.length;
+            const persentase = Math.round((jumlahHafal / totalSurah) * 100);
+            
+            document.getElementById('teks-progres').innerText = `${jumlahHafal} / 114 Surah (${persentase}%)`;
+            document.getElementById('bar-progres').style.width = `${persentase}%`;
+            
+            const pesanMotivasi = document.getElementById('pesan-motivasi');
+            if (jumlahHafal === 0) {
+                pesanMotivasi.innerText = '"Yuk, mulai hafalan pertamamu hari ini!"';
+                pesanMotivasi.className = "text-sm text-gray-500 mt-3 text-center italic";
+            } else if (jumlahHafal < 38) {
+                pesanMotivasi.innerText = '"Awal yang bagus! Sedikit demi sedikit, lama-lama menjadi bukit."';
+                pesanMotivasi.className = "text-sm text-blue-500 mt-3 text-center italic font-medium";
+            } else if (jumlahHafal < 114) {
+                pesanMotivasi.innerText = '"Masya Allah, progresmu luar biasa! Tetap istiqomah ya."';
+                pesanMotivasi.className = "text-sm text-green-500 mt-3 text-center italic font-medium";
+            } else {
+                pesanMotivasi.innerText = '"Alhamdulillah! Sempurna 114 Surah. Semoga Allah senantiasa menjaga hafalanmu."';
+                pesanMotivasi.className = "text-sm text-darkPink mt-3 text-center italic font-bold";
+            }
+        };
+
+        // --- PANTAU STATUS LOGIN ---
+        onAuthStateChanged(auth, (user) => {
+            const loginScreen = document.getElementById('login-screen');
+            const appScreen = document.getElementById('app-screen');
+            const statusText = document.getElementById('user-status');
+            const btnLogout = document.getElementById('btn-logout');
+
+            if (user) {
+                currentUser = user;
+                loginScreen.classList.add('hidden');
+                appScreen.classList.remove('hidden');
+                appScreen.classList.add('flex'); 
+                
+                statusText.innerText = "Halo, " + user.email.split('@')[0] + "!";
+                statusText.classList.replace('text-gray-500', 'text-darkPink');
+                btnLogout.classList.remove('hidden');
+                
+                ambilJurnal(user.uid);
+                muatHafalan(user.uid);
+            } else {
+                currentUser = null;
+                loginScreen.classList.remove('hidden');
+                appScreen.classList.add('hidden');
+                appScreen.classList.remove('flex');
+                
+                document.querySelectorAll('.checkbox-surah').forEach(cb => cb.checked = false);
+            }
+        });
+
+        // --- TOGGLE PASSWORD ---
+        window.togglePassword = function() {
+            const passInput = document.getElementById('password-input');
+            const btnMata = document.getElementById('btn-mata');
+            
+            const iconCoret = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" /></svg>`;
+            const iconTerbuka = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>`;
+
+            if (passInput.type === 'password') {
+                passInput.type = 'text';
+                btnMata.innerHTML = iconTerbuka;
+            } else {
+                passInput.type = 'password';
+                btnMata.innerHTML = iconCoret;
+            }
+        };
+
+        // --- DATABASE JURNAL ---
+        window.simpanJurnal = async () => {
+            if (!currentUser) return showAuthModal();
+            const isiJurnal = document.getElementById('jurnal-input').value;
+            const pesanEl = document.getElementById('pesan-jurnal');
+            if (isiJurnal.trim() === "") return pesanEl.innerText = "Jurnal tidak boleh kosong!";
+
+            pesanEl.innerText = "Menyimpan...";
+            pesanEl.className = "text-sm mt-2 font-semibold text-blue-500";
+            try {
+                await addDoc(collection(db, "journals"), {
+                    userId: currentUser.uid,
+                    isi: isiJurnal,
+                    tanggal: serverTimestamp()
+                });
+                pesanEl.innerText = "Jurnal berhasil disimpan! ✨";
+                pesanEl.className = "text-sm mt-2 font-semibold text-green-500";
+                document.getElementById('jurnal-input').value = ""; 
+                ambilJurnal(currentUser.uid); 
+                setTimeout(() => pesanEl.innerText = "", 3000);
+            } catch (error) {
+                pesanEl.innerText = "Gagal menyimpan: " + error.message;
+                pesanEl.className = "text-sm mt-2 font-semibold text-red-500";
+            }
+        };
+
+        async function ambilJurnal(userId) {
+            const tempatJurnal = document.getElementById('daftar-jurnal');
+            try {
+                const q = query(collection(db, "journals"), where("userId", "==", userId), orderBy("tanggal", "desc"));
+                const querySnapshot = await getDocs(q);
+                tempatJurnal.innerHTML = ""; 
+                if (querySnapshot.empty) return tempatJurnal.innerHTML = '<p class="text-gray-500 italic text-sm">Belum ada jurnal yang ditulis.</p>';
+
+                let htmlJurnal = '';
+                querySnapshot.forEach((dokumen) => {
+                    const data = dokumen.data();
+                    let waktuLengkap = "Baru saja";
+                    if (data.tanggal) {
+                        const date = data.tanggal.toDate();
+                        waktuLengkap = `${date.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })} - ${date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} WIB`;
+                    }
+                    htmlJurnal += `
+                        <div class="p-4 bg-white rounded-xl shadow-sm border border-pastelPeach mb-3">
+                            <div class="flex justify-between items-start mb-2">
+                                <p class="text-xs text-gray-500 font-semibold">📅 ${waktuLengkap}</p>
+                                <button onclick="hapusJurnalBtn('${dokumen.id}')" class="text-red-400 hover:text-white hover:bg-red-400 px-2 py-1 rounded text-xs font-bold transition">🗑️ Hapus</button>
+                            </div>
+                            <p class="text-textDark whitespace-pre-wrap">${data.isi}</p>
+                        </div>`;
+                });
+                tempatJurnal.innerHTML = htmlJurnal;
+            } catch (error) {
+                tempatJurnal.innerHTML = '<p class="text-red-500 text-sm">Gagal memuat jurnal.</p>';
+            }
+        }
+
+        window.hapusJurnalBtn = async function(docId) {
+            if (!confirm("Kamu yakin mau menghapus jurnal ini?")) return; 
+            try {
+                await deleteDoc(doc(db, "journals", docId));
+                ambilJurnal(currentUser.uid);
+                alert("Jurnal berhasil dihapus! ✨");
+            } catch (error) {
+                alert("Ups, gagal menghapus jurnal.");
+            }
+        };
+
+        // --- DATABASE TRACKER HAFALAN ---
+        window.simpanHafalan = async () => {
+            if (!currentUser) return;
+            const checkboxes = document.querySelectorAll('.checkbox-surah');
+            const daftarSurah = [];
+            
+            checkboxes.forEach(cb => {
+                if (cb.checked) daftarSurah.push(cb.value);
+            });
+
+            try {
+                await setDoc(doc(db, "hafalan", currentUser.uid), {
+                    surahSelesai: daftarSurah
+                });
+                window.updateProgressBar();
+            } catch (error) {
+                console.error("Gagal simpan tracker:", error);
+            }
+        };
+
+        window.muatHafalan = async (userId) => {
+            try {
+                const docRef = doc(db, "hafalan", userId);
+                const docSnap = await getDoc(docRef);
+                const checkboxes = document.querySelectorAll('.checkbox-surah');
+                
+                checkboxes.forEach(cb => cb.checked = false);
+
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    const surahSelesai = data.surahSelesai || [];
+                    checkboxes.forEach(cb => {
+                        if (surahSelesai.includes(cb.value)) {
+                            cb.checked = true;
+                        }
+                    });
+                }
+                window.updateProgressBar();
+            } catch (error) {
+                console.error("Gagal muat tracker:", error);
+            }
+        };
+
+        window.updateProgressBar();
+
+        // --- AUDIO PLAYLIST PER-AYAT ---
+        window.playlistAyat = [];
+        window.indexAyatSekarang = 0;
+
+        async function muatDaftarAudio() {
+            const dropdown = document.getElementById('pilih-surah');
+            try {
+                const respon = await fetch('https://equran.id/api/v2/surat');
+                const data = await respon.json();
+                
+                let opsiHtml = '<option value="">-- Silakan Pilih Surah --</option>';
+                data.data.forEach(surat => {
+                    opsiHtml += `<option value="${surat.nomor}" data-nama="${surat.namaLatin}" data-jumlah="${surat.jumlahAyat}">
+                                    ${surat.nomor}. Surah ${surat.namaLatin}
+                                 </option>`;
+                });
+                dropdown.innerHTML = opsiHtml;
+            } catch (error) {
+                dropdown.innerHTML = '<option value="">Gagal memuat server audio 😔</option>';
+            }
+        }
+
+        window.siapkanAyat = function() {
+            const ddSurah = document.getElementById('pilih-surah');
+            const ddAyat = document.getElementById('pilih-ayat');
+            const btnPutar = document.getElementById('btn-putar-ayat');
+            const mesinAudio = document.getElementById('mesin-audio');
+            const wadahPemutar = document.getElementById('wadah-pemutar');
+            
+            mesinAudio.pause();
+            wadahPemutar.classList.add('hidden');
+
+            const pilihan = ddSurah.options[ddSurah.selectedIndex];
+            
+            if (pilihan.value === "") {
+                ddAyat.innerHTML = '<option value="">Pilih surah dulu...</option>';
+                ddAyat.disabled = true;
+                ddAyat.classList.add('bg-gray-100', 'cursor-not-allowed');
+                ddAyat.classList.remove('bg-white', 'cursor-pointer');
+                btnPutar.classList.add('hidden');
+                return;
+            }
+
+            const jumlahAyat = parseInt(pilihan.dataset.jumlah);
+            let opsiAyat = '';
+            for(let i = 1; i <= jumlahAyat; i++) {
+                opsiAyat += `<option value="${i}">Mulai dari Ayat ${i}</option>`;
+            }
+            
+            ddAyat.innerHTML = opsiAyat;
+            ddAyat.disabled = false;
+            ddAyat.classList.remove('bg-gray-100', 'cursor-not-allowed');
+            ddAyat.classList.add('bg-white', 'cursor-pointer');
+            btnPutar.classList.remove('hidden');
+        };
+
+        window.putarAudioBeruntun = async function() {
+            const ddSurah = document.getElementById('pilih-surah');
+            const ddAyat = document.getElementById('pilih-ayat');
+            const btnPutar = document.getElementById('btn-putar-ayat');
+            const wadahPemutar = document.getElementById('wadah-pemutar');
+            
+            const noSurah = ddSurah.value;
+            const namaSurah = ddSurah.options[ddSurah.selectedIndex].dataset.nama;
+            const mulaiAyat = parseInt(ddAyat.value);
+
+            btnPutar.innerText = "⏳ Sedang mengambil data ayat...";
+            btnPutar.disabled = true;
+
+            try {
+                const respon = await fetch(`https://equran.id/api/v2/surat/${noSurah}`);
+                const detail = await respon.json();
+                
+                window.playlistAyat = detail.data.ayat.map(a => a.audio["05"]);
+                window.indexAyatSekarang = mulaiAyat - 1; 
+                
+                btnPutar.innerText = "▶️ Putar Murottal";
+                btnPutar.disabled = false;
+                wadahPemutar.classList.remove('hidden');
+
+                mainkanAyatSekarang(namaSurah);
+            } catch (error) {
+                alert("Gagal memuat ayat. Pastikan internet lancar ya!");
+                btnPutar.innerText = "▶️ Putar Murottal";
+                btnPutar.disabled = false;
+            }
+        };
+
+        window.mainkanAyatSekarang = function(namaSurah) {
+            const mesinAudio = document.getElementById('mesin-audio');
+            const judulAudio = document.getElementById('judul-audio');
+            
+            if (window.indexAyatSekarang >= window.playlistAyat.length) {
+                judulAudio.innerText = `✅ Alhamdulillah, Selesai: Surah ${namaSurah}`;
+                return;
+            }
+
+            const ayatKe = window.indexAyatSekarang + 1;
+            judulAudio.innerText = `🎧 Memutar: Surah ${namaSurah} - Ayat ${ayatKe}`;
+            
+            mesinAudio.src = window.playlistAyat[window.indexAyatSekarang];
+            mesinAudio.play();
+
+            mesinAudio.onended = function() {
+                window.indexAyatSekarang++;
+                window.mainkanAyatSekarang(namaSurah);
+            };
+        };
+
+        muatDaftarAudio();
+    </script>
+</body>
+</html>
